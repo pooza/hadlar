@@ -44,10 +44,11 @@ module Hadlar
       assert_equal(['100'], @subject.select([status, status(id: '101', visibility: 'unlisted')]).map {|s| s['id']})
     end
 
-    # 🔴 **フォロワーだけ・このサーバーの人だけ**（#25・オーナー）。
-    def test_followers_on_this_server_only
+    # 🔴 **フォロワーだけ・サーバーは問わない**（#25・オーナー 2026-12-21）。
+    def test_followers_on_any_server
       assert_equal(:not_follower, @subject.reason(status(account: {'id' => '99'})))
-      assert_equal(:remote, @subject.reason(status(account: {'acct' => 'bob@example.com'})))
+      assert_nil(@subject.reason(status(account: {'acct' => 'bob@example.com'})))
+      assert_equal(:not_follower, @subject.reason(status(account: {'id' => '99', 'acct' => 'bob@example.com'})))
       assert_equal(:own, @subject.reason(status(account: {'id' => '1'})))
       assert_equal(:bot, @subject.reason(status(account: {'bot' => true})))
     end

@@ -6,7 +6,7 @@ module Hadlar
   #
   # - 🔴 **書き手はフォロワーだけ**（`FollowerRoster`）。⚠ **ホームはフォロワーと一致しない**（hadlar がフォローしている人と、
   #   そのブースト・返信が流れる）ので、ホームに出ていても必ず一覧で確かめる。⚠ 一覧が引けなければ落とす
-  # - 🔴 **このサーバーの人だけ**（0.2・オーナー 2026-11-28）。⚠ `acct` に `@` があれば他サーバー
+  # - **サーバーは問わない**（他サーバーのフォロワーにも絡む・オーナー 2026-12-21）
   # - 🔴 **返事を止めている相手は落とす**（`chat block`・ペナルティ・「絡むな」）→ `stopped`
   # - 🔴 **`public` だけ** — ⚠⚠ フォローを返しているので**相手のフォロワー限定の投稿もホームに来る**。返事の対応表の
   #   まま返すと「hadlar のフォロワー」という別の集合へ中身が出る。⚠ 未収載はホームにだけ流した投稿なので外す（0.2）
@@ -18,7 +18,7 @@ module Hadlar
 
     # 落とした理由（`tease preview` に出す）。⚠ 並びは判定の順。
     REASONS = [
-      :own, :bot, :remote, :not_public, :reblog, :reply, :spoiler, :sensitive, :media, :poll,
+      :own, :bot, :not_public, :reblog, :reply, :spoiler, :sensitive, :media, :poll,
       :quote, :mention, :tag, :url, :short, :long, :stale,
       :stopped, :followers_unknown, :not_follower
     ].freeze
@@ -60,7 +60,6 @@ module Hadlar
     def author_reason(account)
       return :own if account['id'].to_s == @own_id
       return :bot if account['bot']
-      return :remote if account['acct'].to_s.include?('@')
       return nil
     end
 
