@@ -74,6 +74,13 @@ module Hadlar
       assert_equal(:post_limit, gate.closed_reason(now + (3 * 3600)))
     end
 
+    # **既定では外れない**（オーナー 2026-12-21）。
+    def test_every_patrol_picks_by_default
+      config.reload
+
+      assert_equal('5', gate(0.999, 0).pick([status(5, 1)], now)['id'])
+    end
+
     # ⚠ **抽選に外れたら LLM を呼ばない**（nil）。
     def test_the_chance
       config['/chat/tease/chance'] = 0.2
