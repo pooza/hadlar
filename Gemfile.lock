@@ -1,11 +1,11 @@
 GIT
   remote: https://github.com/pooza/ginseng-core.git
-  revision: 31af283534123caf0d9c88c16dd122748cfdd99c
-  tag: v7.1.0
+  revision: 5cf50aa0b78bbfa0d252f4feff5c037267336a2b
+  tag: v7.5.1
   specs:
-    ginseng-core (7.1.0)
+    ginseng-core (7.5.1)
       activesupport (>= 8.1.2.1)
-      addressable (>= 2.9.0)
+      addressable (>= 2.10.0)
       cgi (>= 0.4.2)
       csv
       date (>= 3.2.1)
@@ -14,7 +14,7 @@ GIT
       facets
       fileutils (~> 1.7.0)
       find
-      httparty (>= 0.24.0)
+      httparty (>= 0.25.1)
       json-schema
       mail (>= 2.5.5)
       net-protocol
@@ -101,7 +101,7 @@ GEM
       et-orbi (~> 1.4)
       raabro (~> 1.4)
     hashdiff (1.2.1)
-    httparty (0.24.2)
+    httparty (0.25.1)
       csv
       mini_mime (>= 1.0.0)
       multi_xml (>= 0.5.2)
@@ -296,11 +296,11 @@ CHECKSUMS
   fileutils (1.7.3) sha256=57271e854b694a87755d76f836f5c57b2c9538ebbaf4b2154bb66addf15eb5da
   find (0.2.0) sha256=9aabac9dbbea3fdd23781f79a2fd626166e57dab349aaec449400811b40c371b
   fugit (1.13.0) sha256=a4f093fce740da52f216740a5041e2a594ea763cdb89e8b2754ca4399634ab18
-  ginseng-core (7.1.0)
+  ginseng-core (7.5.1)
   ginseng-fediverse (8.0.0)
   ginseng-style (1.1.15)
   hashdiff (1.2.1) sha256=9c079dbc513dfc8833ab59c0c2d8f230fa28499cc5efb4b8dd276cf931457cd1
-  httparty (0.24.2) sha256=8fca6a54aa0c4aa4303a0fd33e5e2156175d6a5334f714263b458abd7fda9c38
+  httparty (0.25.1) sha256=354f84b766f9a3e077d64fc8b61a71c88e7c8a890eac4178d30d3269458c1dc5
   i18n (1.15.2) sha256=00f9eb62412fe593b2a65a97daa75300d37abb8f7202ec748e94b6d46a9dd1b5
   json (3.0.2) sha256=8e6d7e7b11384c21230430cef90b71f14849a34a1f4452796670f7c981bd19df
   json-schema (6.2.0) sha256=e8bff46ed845a22c1ab2bd0d7eccf831c01fe23bb3920caa4c74db4306813666
