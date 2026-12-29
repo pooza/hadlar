@@ -137,7 +137,12 @@ module Hadlar
       tags = [{'name' => 'default'}]
 
       assert_nil(@subject.reason(status(content: "<p>#{body}<br><br>#{tag}</p>", tags:)))
+      assert_nil(@subject.reason(status(content: "<p>#{body}</p><p>#{tag.sub('#default', '#ＤＥＦＡＵＬＴ')}</p>", tags:)))
       assert_equal(:url, @subject.reason(status(content: "<p>#{body} #{link}<br><br>#{tag}</p>", tags:)))
+      # 🔴 タグに見えるだけの、記事へのリンク（Codex）
+      news = '<a href="https://example.com/news">#ニュース</a>'
+
+      assert_equal(:url, @subject.reason(status(content: "<p>#{body}</p><p>#{news}</p>", tags:)))
     end
 
     # ⚠ **足されたタグの字数で、短い投稿が下限を越えない。**
