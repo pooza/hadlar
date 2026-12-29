@@ -27,9 +27,18 @@ gh issue list --state open
 gh pr list --state open
 ```
 
-## 3. 実機（CT 2 台）
+## 3. 実機（CT 2 台・読むだけ）
 
-⚠ **CT はまだ無い**（pooza/chubo2#309 で依頼中・2026-11-13）。できたら、makoto2 の `hosts.sh` を雛形に、この段へ確認の手順を足す。それまでは 6. で #309 の状態だけを見る。
+ステージングと本番の両方で見る。⚠ **ホスト名はここに書かない**（公開リポジトリ。メモリの `project_hadlar-kickoff.md` にある）。
+
+```sh
+ssh -o BatchMode=yes <host> 'sudo -n -u deploy -i bash -l -s' <<'EOF'   # ⚠ `-l` が無いとシステムの Ruby で落ちる
+cd ~/repos/hadlar && git log -1 --oneline && systemctl is-active hadlar && bin/hadlar status
+EOF
+```
+
+- `revision` が、本番は `main`・ステージングは `develop` の先頭と合っているか（当て忘れ）
+- `stream` / `tick` が新しいか・`sentry: on` か・`tease` が意図した状態（off / draft / on）か
 
 ## 4. Dependabot
 
@@ -74,11 +83,17 @@ gh issue list --repo pooza/makoto2 --state open --search "hadlar in:body" --json
 gh issue list --state open --search "makoto2 in:body"                           # 向こうから来た依頼
 git -C ../makoto2 fetch origin && git -C ../makoto2 log --oneline origin/develop -15 -- \
   app/lib/makoto/chat_\* app/lib/makoto/mention_\* app/lib/makoto/heartbeat_stream.rb \
-  app/lib/makoto/heartbeat_chat.rb app/lib/makoto/model/chat_repository.rb config/chat
+  app/lib/makoto/heartbeat_chat.rb app/lib/makoto/model/chat_repository.rb app/lib/makoto/outreach_\* config/chat
+
+# 向こうの進捗（ざっと）
+gh release list --repo pooza/makoto2 --limit 3
+gh issue list --repo pooza/makoto2 --state all --search "sort:updated-desc" --limit 15 \
+  --json number,title,state,updatedAt --jq '.[] | "makoto2#\(.number) \(.state) \(.updatedAt[:10]) \(.title)"'
 ```
 
 - チャットまわりは makoto2 から写したもので、同じ穴を両方で踏みうる。🔴 **情報交換の基本は Issue**（片方で直したら「同じ直しが要るか」を相手のリポジトリに出し、元のコミットか PR を指す）。セッション間のメッセージはその場の質問だけ
-- 見るのは 3 つ: ①**こちらから出した依頼の状態** ②**向こうから来た依頼**（マイルストーンが空のまま放置されていないか）③**makoto2 のチャットまわりに入った直し**（Issue が来ていなくても、こちらに要るかを見る）
+- 見るのは 4 つ: ①**こちらから出した依頼の状態** ②**向こうから来た依頼**（マイルストーンが空のまま放置されていないか）③**makoto2 のチャットまわりに入った直し**（Issue が来ていなくても、こちらに要るかを見る） ④**向こうの進捗**（最近のリリースと、動いている Issue）
+- ④は**ざっと見るだけ**（オーナー 2026-12-30）。題を眺めて、**こちらと同じことをしている・これからするもの**（自分から話しかける形・下書きモード・脆弱性の対応など）だけコメントまで読む。報告は 1〜3 行で、こちらに関わるものと、こちらから共有できるものに絞る
 - 🔴 **makoto2 の作業はこちらで肩代わりしない**（答える・依頼するまで）
 
 ## 8. 報告とメモリ
