@@ -97,7 +97,11 @@ module Hadlar
         poll: [{poll: {'id' => '1'}}],
         quote: [{quote: {'id' => '1'}}],
         mention: [{mentions: [{'id' => '11'}]}],
-        tag: [{tags: [{'name' => 'jikkyo'}]}, {tags: [{'name' => 'default'}, {'name' => 'jikkyo'}]}],
+        tag: [
+          {content: '<p>今日はいい天気だから #散歩 に行こうと思う</p>', tags: [{'name' => '散歩'}]},
+          {content: '<p>観てくれよな、始まるぞ</p><p>#default #実況</p>', tags: [{'name' => 'default'}, {'name' => '実況'}]},
+          {tags: [{'name' => 'エア番組'}]},
+        ],
         url: [
           {card: {'url' => 'https://example.com'}},
           {content: '<p>見てこれ https://example.com/a すごい</p>'},
@@ -115,6 +119,36 @@ module Hadlar
       linked = '<p>今日はいい天気だから散歩に行こうと思う<br><a href="https://example.com/tags/default" class="mention hashtag" rel="tag">#<span>default</span></a></p>'
 
       assert_nil(@subject.reason(status(content: linked, tags: [{'name' => 'default'}])))
+    end
+
+    # 🔴 **最後の行にまとまったタグは数えない**（モロヘイヤが辞書から足す・#59）。
+    def test_trailing_tags_are_ignored
+      content = '<p>今日はいい天気だから散歩に行こうと思う</p><p>#default #作品の名前 #人の名前</p>'
+      tags = ['default', '作品の名前', '人の名前'].map {|name| {'name' => name}}
+
+      assert_nil(@subject.reason(status(content:, tags:)))
+    end
+
+    # 🔴 **Misskey のタグのリンクには class が無い**（#59）。⚠ ほかのリンクは、これまでどおり落とす。
+    def test_misskey_tag_links_are_not_urls
+      tag = '<a href="https://example.com/tags/default" rel="nofollow noopener" target="_blank">#default</a>'
+      body = '今日はいい天気だから散歩に行こうと思う'
+      link = '<a href="https://example.com/news" rel="nofollow noopener" target="_blank">記事はこちら</a>'
+      tags = [{'name' => 'default'}]
+
+      assert_nil(@subject.reason(status(content: "<p>#{body}<br><br>#{tag}</p>", tags:)))
+      assert_nil(@subject.reason(status(content: "<p>#{body}</p><p>#{tag.sub('#default', '#ＤＥＦＡＵＬＴ')}</p>", tags:)))
+      assert_equal(:url, @subject.reason(status(content: "<p>#{body} #{link}<br><br>#{tag}</p>", tags:)))
+      # 🔴 タグに見えるだけの、記事へのリンク（Codex）
+      news = '<a href="https://example.com/news">#ニュース</a>'
+
+      assert_equal(:url, @subject.reason(status(content: "<p>#{body}</p><p>#{news}</p>", tags:)))
+    end
+
+    # ⚠ **足されたタグの字数で、短い投稿が下限を越えない。**
+    def test_tags_do_not_count_as_length
+      assert_equal(:short, @subject.reason(status(content: '<p>ねむい</p><p>#default #とても長い作品の名前のタグ</p>')))
+      assert_equal(:long, @subject.reason(status(content: "<p>今日はいい天気だから散歩に行こう</p><p>#{'#とても長いタグ ' * 80}</p>")))
     end
 
     def test_length_and_age

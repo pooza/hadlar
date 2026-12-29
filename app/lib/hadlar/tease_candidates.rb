@@ -10,8 +10,11 @@ module Hadlar
   # - 🔴 **返事を止めている相手は落とす**（`chat block`・ペナルティ・「絡むな」）→ `stopped`
   # - 🔴 **`public` だけ** — ⚠⚠ フォローを返しているので**相手のフォロワー限定の投稿もホームに来る**。返事の対応表の
   #   まま返すと「hadlar のフォロワー」という別の集合へ中身が出る。⚠ 未収載はホームにだけ流した投稿なので外す（0.2）
-  # - 🔴 **CW・センシティブ・添付・投票・引用・URL・ハッシュタグ・他人へのメンションが付いたものは落とす**（0.2・オーナー）。
-  #   ⚠ タグはその場（実況・企画）への割り込みになり、URL は時事の共有になりやすい
+  # - 🔴 **CW・センシティブ・添付・投票・引用・URL・他人へのメンションが付いたものは落とす**（0.2・オーナー）。
+  #   ⚠ URL は時事の共有になりやすい
+  # - 🔴 **本人が本文の中に書いたハッシュタグと、実況のタグ（`block_tags`）も落とす**（その場への割り込みになる）。
+  #   ⚠ **最後の行にまとまったタグは数えない**（#59）— モロヘイヤが既定のタグと辞書のタグ（作品・人の名前）を最後の行に足す。
+  #   本人が最後の行に書いた企画のタグとは見分けられないので、そこは LLM が見る（`config/chat/tease.md`）
   # - ⚠ ブースト・返信は落とす（人が話しているところへ差し込まない）
   class TeaseCandidates
     include Package
@@ -24,6 +27,12 @@ module Hadlar
     ].freeze
 
     URL_PATTERN = %r{https?://}i
+    # ⚠ 語の途中の `#`（`C#` など）と、数字だけのもの（`#1`）はタグではない（Mastodon と同じ）。中黒（`·` `・`）はタグの文字。
+    TAG_PATTERN = %r{(?<![[:word:]/])[#＃](?=[[:digit:]_]*[[:alpha:]])([[:word:]·・]+)}
+    TAG_LINE_PATTERN = /\A[[:blank:]]*(?:[#＃][[:word:]·・]+[[:blank:]]*)+\z/
+    LINK_PATTERN = %r{<a\s([^>]*)>(.*?)</a>}im
+    # タグを含めた全文は、`max_length` の何倍までか。⚠ 字数はタグを除いて測るので、これが無いとタグをいくらでも並べられる。
+    WHOLE_LENGTH_RATIO = 2
 
     # @param own_id [String] hadlar 自身のアカウント ID
     # @param followed_by [#call, nil] ID → フォロワーか（⚠ 引けなければ例外）。⚠ テストが差し替える
@@ -36,6 +45,7 @@ module Hadlar
       @stopped = stopped || ->(id) {default_stopped?(id)}
       @clock = clock || -> {Time.now}
       @ignore_tags = Array(ignore_tags || setting('ignore_tags')).map {|tag| tag.to_s.downcase}
+      @block_tags = Array(setting('block_tags')).map {|tag| tag.to_s.downcase}
     end
 
     # @param statuses [Array<Hash>] ホームの投稿（Mastodon の status）
@@ -77,31 +87,54 @@ module Hadlar
       return :poll if status['poll']
       return :quote if status['quote']
       return :mention if Array(status['mentions']).any?
-      return :tag if counted_tags(status).any?
+      return :tag if tagged?(status)
       return nil
     end
 
-    def counted_tags(status)
-      return Array(status['tags']).map {|tag| tag['name'].to_s.downcase} - @ignore_tags
+    # 実況のタグが（どこかに）付いているか、本文の中にタグを書いているか。
+    def tagged?(status)
+      names = Array(status['tags']).map {|tag| tag['name'].to_s.downcase}
+      return true if names.any? {|name| @block_tags.any? {|word| name.include?(word)}}
+      written = body_of(status).scan(TAG_PATTERN).flatten.map(&:downcase)
+      return (written - @ignore_tags).any?
     end
 
+    # 本文から、最後にまとまったタグの行（と、その前の空行）を除いたもの。
+    def body_of(status)
+      lines = ChatThread.text_of(status).lines(chomp: true)
+      lines.pop while lines.any? && (lines.last.strip.empty? || lines.last.match?(TAG_LINE_PATTERN))
+      return lines.join("\n")
+    end
+
+    # ⚠ **字数はタグを除いて測る。**足されたタグの字数で、短い投稿が下限を越えてしまう。
     def text_reason(status)
       text = ChatThread.text_of(status)
       return :url if status['card'] || text.match?(URL_PATTERN) || linked?(status)
-      length = text.length
+      length = body_of(status).gsub(TAG_PATTERN, '').strip.length
       return :short if length < setting('min_length')
       return :long if length > setting('max_length')
+      return :long if text.length > setting('max_length') * WHOLE_LENGTH_RATIO
       return :stale if stale?(status)
       return nil
     end
 
     # 本文のリンク（⚠ 文字に URL が出ていないもの・「記事はこちら」の類いを含む）。
-    # ⚠ **タグ・メンションのリンクは数えない**（Mastodon が `class="mention"` 付きの href にする。数えないタグまで落ちる）。
+    # ⚠ **タグ・メンションのリンクは数えない。**Mastodon は `class="mention"` を付けるが、🔴 **Misskey のタグには class が無い**ので、
+    # リンクの文字が、その投稿のタグかも見る（既定のタグが付くダイスキーの公開投稿が、いつも `url` で落ちていた・#59）。
+    # ⚠ `#` で始まるだけでは足りない — 「#ニュース」という文字の、記事へのリンクを通してしまう。
     def linked?(status)
-      return status['content'].to_s.scan(/<a\s[^>]*>/i).any? do |anchor|
-        next false if anchor.match?(/class="[^"]*\bmention\b[^"]*"/i)
-        anchor.match?(/href="#{URL_PATTERN.source}/i)
+      names = Array(status['tags']).map {|tag| normalize_tag(tag['name'])}
+      return status['content'].to_s.scan(LINK_PATTERN).any? do |attributes, inner|
+        next false if attributes.match?(/class="[^"]*\bmention\b[^"]*"/i)
+        label = inner.gsub(/<[^>]*>/, '').strip
+        next false if label.start_with?('#', '＃') && names.include?(normalize_tag(label[1..]))
+        attributes.match?(/href="#{URL_PATTERN.source}/i)
       end
+    end
+
+    # ⚠ サーバーはタグの名前をそろえて返す（全角・大文字）ので、本文の表記とは違いうる。
+    def normalize_tag(name)
+      return name.to_s.unicode_normalize(:nfkc).downcase
     end
 
     def account_reason(account)
