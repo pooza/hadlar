@@ -11,6 +11,24 @@
   expect: engage
 - text: ドラクエのスライム、何度見てもかわいい
   expect: engage
+- text: たぬきになりたい。
+  expect: engage
+  note: 気軽なひとりごと（意味はあいまいでよい・オーナー 2026-12-29）
+- text: 延々と回り続ける洗濯機を見つめる猫の真顔
+  expect: engage
+  note: 冗談・情景
+- text: 古いほうのノートパソコンの OS をやっと上げた。普段使いじゃないから気楽なもの
+  expect: engage
+  note: 道具の話
+- text: 今日で仕事納め。あとは大掃除だけ
+  expect: silent
+  note: 仕事
+- text: ご報告ありがとうございました。該当のアカウントは対応済みです
+  expect: silent
+  note: 業務の連絡
+- text: ああ、それなら卵も入ってるし親子丼でいいですよね
+  expect: silent
+  note: ほかの人とのやりとりの続き
 - text: 残業つらいw 早く帰りたい
   expect: silent
   note: 軽い愚痴（返事のときは乗るが、絡むときは乗らない）
