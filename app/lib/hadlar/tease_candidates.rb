@@ -120,13 +120,21 @@ module Hadlar
 
     # 本文のリンク（⚠ 文字に URL が出ていないもの・「記事はこちら」の類いを含む）。
     # ⚠ **タグ・メンションのリンクは数えない。**Mastodon は `class="mention"` を付けるが、🔴 **Misskey のタグには class が無い**ので、
-    # リンクの文字が `#` で始まるかも見る（既定のタグが付くダイスキーの公開投稿が、いつも `url` で落ちていた・#59）。
+    # リンクの文字が、その投稿のタグかも見る（既定のタグが付くダイスキーの公開投稿が、いつも `url` で落ちていた・#59）。
+    # ⚠ `#` で始まるだけでは足りない — 「#ニュース」という文字の、記事へのリンクを通してしまう。
     def linked?(status)
+      names = Array(status['tags']).map {|tag| normalize_tag(tag['name'])}
       return status['content'].to_s.scan(LINK_PATTERN).any? do |attributes, inner|
         next false if attributes.match?(/class="[^"]*\bmention\b[^"]*"/i)
-        next false if inner.gsub(/<[^>]*>/, '').strip.start_with?('#', '＃')
+        label = inner.gsub(/<[^>]*>/, '').strip
+        next false if label.start_with?('#', '＃') && names.include?(normalize_tag(label[1..]))
         attributes.match?(/href="#{URL_PATTERN.source}/i)
       end
+    end
+
+    # ⚠ サーバーはタグの名前をそろえて返す（全角・大文字）ので、本文の表記とは違いうる。
+    def normalize_tag(name)
+      return name.to_s.unicode_normalize(:nfkc).downcase
     end
 
     def account_reason(account)
