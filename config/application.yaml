@@ -108,7 +108,7 @@ package:
     - tkoishi@b-shock.co.jp
   license: MIT
   url: https://github.com/pooza/hadlar
-  version: 0.2.1
+  version: 0.2.2
 scheduler:
   heartbeat:
     interval: 1h
@@ -262,7 +262,12 @@ chat:
       max_age: 15m
       min_length: 8
       max_length: 300
-      # 🔴 サーバーが毎回付ける既定のタグ（数えない・→ `TeaseCandidates`）。⚠ サーバーの名前なので、ここに書かず local.yaml に書く。
+      # 🔴 どこに付いていても絡まないタグ（部分一致）。実況はシーンを特定できないので口を挟まない（オーナー 2026-12-21）。
+      block_tags:
+        - 実況
+        - エア番組
+      # 本文の中にあっても数えないタグ（サーバーの既定のタグ）。⚠ 最後の行にまとまったタグは、もともと数えない（→ `TeaseCandidates`）。
+      # ⚠ サーバーの名前なので、ここに書かず local.yaml に書く。
       ignore_tags: []
   # 🔴 **悪戯の印の回数でペナルティを延ばす**（n 回目の印は n 番目。尽きたら最後のもの）。
   penalty:
